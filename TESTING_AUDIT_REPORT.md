@@ -4,14 +4,15 @@ Date: 2026-12-28
 
 ## Executive summary
 
-**Recommendation: READY WITH MINOR IMPROVEMENTS**
+**Recommendation: READY FOR PRODUCTION**
 
 - The audit found 12 defects in the node: 3 high, 5 medium, 4 low. All are fixed and have regression tests.
 - The most serious one sent the token of one user with the request of a different user.
 - After the fixes, all 119 unit and integration tests pass, and all 35 end-to-end tests pass on each of four n8n versions.
 - The node also ran correctly against a real local Convex backend.
 - All results are from the final run with Vitest 5.1.2, except the manual run on the real Convex backend and the performance figures. The node code did not change after those.
-- No critical or high defect is open in the shipped package. The open items are in [Remaining work](#remaining-work).
+- The first [CI run on GitHub](https://github.com/Abinithishkumarprabakaran/n8n-nodes-convex-db/actions/runs/52337162209) passed all five jobs.
+- No critical or high defect is open in the shipped package. The items in [Remaining work](#remaining-work) are optional.
 
 ## Test results
 
@@ -41,13 +42,14 @@ The end-to-end tests install the packed tarball in an n8n container without inte
 | Unit tests on Node 22 | Passed |
 | Circular imports (madge) and dead code (knip) | None. knip lists `prettier`, `release-it`, and the e2e driver, which other tools start. |
 | Workflow syntax (actionlint) | Passed |
+| [CI on GitHub](https://github.com/Abinithishkumarprabakaran/n8n-nodes-convex-db/actions/runs/52337162209), commit `67c2ba7` | Passed: Node 22 and 24, and end to end on n8n 1, 2, and latest |
 | Package contents and secret scan | 16 files, 59 kB, no secrets |
 
 ### Not executed or not applicable
 
 | Item | Status |
 |---|---|
-| GitHub Actions workflows on GitHub | Not executed. Only the syntax was checked. |
+| Publish workflow (`publish.yml`) | Not executed. Only the syntax was checked. It runs for the first time at the first release. |
 | Convex Cloud | Not executed, because the audit used no production service |
 | TLS certificate errors | Not executed. The node does not turn off certificate checks. |
 | The 5-minute n8n timeout | Not executed. The value comes from the n8n source code. |
@@ -128,7 +130,6 @@ No memory leak: after 3,000 executions, the heap was 0.16 MB larger than at the 
 
 ## Remaining work
 
-1. **Run CI on GitHub** before the first release.
-2. **Consider a Timeout option.** n8n stops a request after 5 minutes, but the Convex action continues. The audit confirmed that an action continues after a disconnect. A retry then runs it two times.
-3. **Consider more detail with "Continue on error".** The output has only the message. For example, it does not have the name of the field that Convex rejected.
-4. **Pin GitHub Actions to commit hashes** for stronger supply-chain protection. They now use version tags.
+1. **Consider a Timeout option.** n8n stops a request after 5 minutes, but the Convex action continues. The audit confirmed that an action continues after a disconnect. A retry then runs it two times.
+2. **Consider more detail with "Continue on error".** The output has only the message. For example, it does not have the name of the field that Convex rejected.
+3. **Pin GitHub Actions to commit hashes** for stronger supply-chain protection. They now use version tags.
