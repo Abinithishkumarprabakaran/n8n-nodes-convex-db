@@ -4,6 +4,7 @@
 
 - Add an example workflow to the README.
 - Use shorter action names in the node panel, for example "Run query".
+- Update the author email address in the package metadata.
 
 ## 0.1.1
 
