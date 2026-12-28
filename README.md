@@ -69,6 +69,10 @@ export const add = mutation({
 - A list becomes one n8n item for each entry. To keep it as one item, turn off **Split Lists Into Items**.
 - A value that is not an object, such as a number or an ID, is in the `value` field.
 
+### Errors in the output
+
+If you set **On Error** to continue, a failed item has the reason in `error`. If there are more details, such as the argument that Convex rejected, they are in `message`.
+
 ### Arguments from expressions
 
 - The node converts the result of an expression to the type that you select, for example `"5"` to `5`.

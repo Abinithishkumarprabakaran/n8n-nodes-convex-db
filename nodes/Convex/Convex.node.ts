@@ -418,8 +418,10 @@ export class Convex implements INodeType {
 				for (const json of results) returnData.push({ json, pairedItem: { item: i } });
 			} catch (error) {
 				if (this.continueOnFail()) {
+					const { message, description } = error as NodeApiError;
 					returnData.push({
-						json: { error: (error as Error).message },
+						// n8n 1.x sends an item with other fields to the success output.
+						json: { error: message, ...(description ? { message: description } : {}) },
 						pairedItem: { item: i },
 					});
 					continue;

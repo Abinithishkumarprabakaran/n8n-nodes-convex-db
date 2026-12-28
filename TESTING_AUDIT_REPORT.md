@@ -131,5 +131,4 @@ No memory leak: after 3,000 executions, the heap was 0.16 MB larger than at the 
 ## Remaining work
 
 1. **Consider a Timeout option.** n8n stops a request after 5 minutes, but the Convex action continues. The audit confirmed that an action continues after a disconnect. A retry then runs it two times.
-2. **Consider more detail with "Continue on error".** The output has only the message. For example, it does not have the name of the field that Convex rejected.
-3. **Pin GitHub Actions to commit hashes** for stronger supply-chain protection. They now use version tags.
+2. **Pin GitHub Actions to commit hashes** for stronger supply-chain protection. They now use version tags.

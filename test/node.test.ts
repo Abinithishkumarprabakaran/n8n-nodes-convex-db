@@ -262,9 +262,37 @@ describe('errors', () => {
 		});
 		expect(output).toEqual([
 			{ json: { i: 0 }, pairedItem: { item: 0 } },
-			{ json: { error: 'Arguments must be a valid JSON object' }, pairedItem: { item: 1 } },
+			{
+				json: {
+					error: 'Arguments must be a valid JSON object',
+					message: 'For example: {"title": "Buy milk"}',
+				},
+				pairedItem: { item: 1 },
+			},
 			{ json: { i: 2 }, pairedItem: { item: 2 } },
 		]);
+	});
+});
+
+describe('errors in the output', () => {
+	const outputOf = async (errorMessage: string) =>
+		(
+			await run(() => ({ body: { status: 'error', errorMessage } }), {}, { continueOnFail: true })
+		)[0].json;
+
+	it('includes the details from Convex', async () => {
+		expect(
+			await outputOf(
+				'[Request ID: r1] Server Error\nArgumentValidationError: Value does not match validator.\nPath: .n\nValue: "1"\nValidator: v.float64()\n\n',
+			),
+		).toEqual({
+			error: 'ArgumentValidationError: Value does not match validator.',
+			message: 'Path: .n\nValue: "1"\nValidator: v.float64()\nRequest ID: r1',
+		});
+	});
+
+	it('has no message when there are no details', async () => {
+		expect(await outputOf('Failed')).toEqual({ error: 'Failed' });
 	});
 });
 

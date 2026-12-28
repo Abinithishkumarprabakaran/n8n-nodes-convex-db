@@ -101,6 +101,12 @@ function respond(req, res, body) {
 					'[Request ID: r1] Server Error\nUncaught ConvexError: x\n    at handler (../convex/t.ts:1:2)\n',
 				errorData: { code: 'LIMIT', message: 'Too many tasks' },
 			});
+		case 'invalid':
+			return send(200, {
+				status: 'error',
+				errorMessage:
+					'[Request ID: r1] Server Error\nArgumentValidationError: Value does not match validator.\nPath: .n\nValue: "1"\nValidator: v.float64()\n\n',
+			});
 		case 'status':
 			return send(Number(param), { code: 'SomeCode', message: `status ${param}` });
 		case 'html':
@@ -135,7 +141,7 @@ async function rest(method, path, body) {
 }
 
 async function waitForN8n() {
-	for (let i = 0; i < 180; i++) {
+	for (let i = 0; i < 360; i++) {
 		try {
 			const res = await fetch(`${N8N}/healthz/readiness`);
 			if (res.ok && (await fetch(`${N8N}/rest/settings`)).ok) return;
@@ -435,26 +441,69 @@ await test('rejects a limit that is not a positive number', async () => {
 
 await test('reports a function error, and hides the stack trace', async () => {
 	const { out } = await (await workflow(json('t:fail'), none, soft))();
-	equal(out, [{ error: 'Too many tasks' }]);
+	equal(out, [
+		{
+			error: 'Too many tasks',
+			message: 'Error data: {"code":"LIMIT","message":"Too many tasks"}\nRequest ID: r1',
+		},
+	]);
+});
+
+await test('sends a failed item, with the details, to the error output', async () => {
+	const convex = (name, parameters, settings) => ({
+		id: name,
+		name,
+		type: 'n8n-nodes-convex-db.convex',
+		typeVersion: 1,
+		position: [0, 0],
+		parameters: { resource: 'function', operation: 'query', ...parameters },
+		credentials: { convexApi: none },
+		...settings,
+	});
+	const to = (node) => [{ node, type: 'main', index: 0 }];
+	const run = await activate('error-output', {
+		nodes: [
+			webhook('error-output'),
+			convex('Fails', json('t:invalid', '{}'), { onError: 'continueErrorOutput' }),
+			convex('OnSuccess', json('t:echo', '{"output":"success"}')),
+			convex('OnError', json('t:echo', "={{ { output: 'error', message: $json.message } }}")),
+		],
+		connections: {
+			Webhook: { main: [to('Fails')] },
+			Fails: { main: [to('OnSuccess'), to('OnError')] },
+		},
+	});
+	const message = 'Path: .n\nValue: "1"\nValidator: v.float64()\nRequest ID: r1';
+	equal((await run()).out, [{ output: 'error', message }]);
 });
 
 await test('continues after a failed item', async () => {
 	const run = await workflow(json('={{ $json.in.p }}', '{"a":1}'), none, soft);
 	const { out } = await run([{ p: 't:echo' }, { p: 't:fail' }, { p: 't:echo' }]);
-	equal(out, [{ a: 1 }, { error: 'Too many tasks' }, { a: 1 }]);
+	equal(
+		out.map((item) => item.error ?? item),
+		[{ a: 1 }, 'Too many tasks', { a: 1 }],
+	);
 });
 
 for (const status of [400, 401, 403, 404, 409, 422, 429, 500, 502, 503]) {
 	await test(`HTTP ${status} gives the message from Convex`, async () => {
 		const { out } = await (await workflow(json(`t:status/${status}`), none, soft))();
-		equal(out, [{ error: `status ${status}` }]);
+		equal(
+			out.map((item) => item.error),
+			[`status ${status}`],
+		);
 	});
 }
 
 await test('an HTML, empty, or malformed response gives a short message', async () => {
 	for (const name of ['html', 'empty', 'badjson']) {
 		const { out } = await (await workflow(json(`t:${name}`), none, soft))();
-		equal(out, [{ error: 'Convex returned an unexpected response' }], name);
+		equal(
+			out.map((item) => item.error),
+			['Convex returned an unexpected response'],
+			name,
+		);
 	}
 });
 
@@ -494,6 +543,8 @@ await test('does not put the deploy key in execution data', async () => {
 		['t:reset', {}],
 		['t:fail', {}],
 		['t:html', soft],
+		['t:status/401', soft],
+		['t:reset', soft],
 	]) {
 		const result = await (await workflow(json(path), deploy, settings))();
 		equal(result.sent[0].auth, `Convex ${SECRET}`);
