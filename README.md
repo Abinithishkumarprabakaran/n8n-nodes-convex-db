@@ -51,18 +51,140 @@ Convex runs functions that you write in your app, so the node needs the name of 
 
 ```ts
 // convex/tasks.ts
-import { mutation } from './_generated/server';
+import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 
 export const add = mutation({
 	args: { title: v.string() },
 	handler: async (ctx, args) => await ctx.db.insert('tasks', { title: args.title }),
 });
+
+export const list = query({
+	args: {},
+	handler: async (ctx) => await ctx.db.query('tasks').collect(),
+});
 ```
 
 1. Select the **Run Mutation** operation.
 2. Set **Function** to `tasks:add`. For a file in a subfolder, use `folder/tasks:add`. The client form, `api.tasks.add`, also works.
 3. Add an argument with the name `title`, or switch **Specify Arguments** to JSON.
+
+### Example workflow
+
+This workflow adds a task with the functions above, and then gets all tasks as n8n items. To use it, copy the JSON, paste it on the n8n canvas, and select your Convex credential in the two Convex nodes.
+
+<details>
+<summary>Workflow JSON</summary>
+
+```json
+{
+	"nodes": [
+		{
+			"id": "1",
+			"name": "Start",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [0, 0],
+			"parameters": {}
+		},
+		{
+			"id": "2",
+			"name": "Task",
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [220, 0],
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "1",
+							"name": "title",
+							"type": "string",
+							"value": "Buy milk"
+						}
+					]
+				},
+				"options": {}
+			}
+		},
+		{
+			"id": "3",
+			"name": "Add Task",
+			"type": "n8n-nodes-convex-db.convex",
+			"typeVersion": 1,
+			"position": [440, 0],
+			"parameters": {
+				"resource": "function",
+				"operation": "mutation",
+				"functionPath": "tasks:add",
+				"specifyArguments": "fields",
+				"argumentFields": {
+					"argument": [
+						{
+							"name": "title",
+							"type": "string",
+							"stringValue": "={{ $json.title }}"
+						}
+					]
+				},
+				"options": {}
+			}
+		},
+		{
+			"id": "4",
+			"name": "List Tasks",
+			"type": "n8n-nodes-convex-db.convex",
+			"typeVersion": 1,
+			"position": [660, 0],
+			"parameters": {
+				"resource": "function",
+				"operation": "query",
+				"functionPath": "tasks:list",
+				"specifyArguments": "fields",
+				"argumentFields": {},
+				"options": {}
+			}
+		}
+	],
+	"connections": {
+		"Start": {
+			"main": [
+				[
+					{
+						"node": "Task",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Task": {
+			"main": [
+				[
+					{
+						"node": "Add Task",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Add Task": {
+			"main": [
+				[
+					{
+						"node": "List Tasks",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	}
+}
+```
+
+</details>
 
 ### Output
 

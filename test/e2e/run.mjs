@@ -39,6 +39,7 @@ try {
 		...['--entrypoint', 'node', image, '/tmp/driver.mjs'],
 	);
 	docker('cp', join(import.meta.dirname, 'driver.mjs'), `${id}-driver:/tmp/driver.mjs`);
+	docker('cp', join(import.meta.dirname, '../../README.md'), `${id}-driver:/tmp/README.md`);
 	({ status } = spawnSync('docker', ['start', '-a', `${id}-driver`], { stdio: 'inherit' }));
 	if (status !== 0) console.log(docker('logs', '--tail', '30', id));
 } finally {

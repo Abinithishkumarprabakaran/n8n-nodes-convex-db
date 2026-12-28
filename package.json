@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-convex-db",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "n8n community node for Convex: run queries, mutations, and actions",
 	"license": "MIT",
 	"homepage": "https://github.com/Abinithishkumarprabakaran/n8n-nodes-convex-db#readme",

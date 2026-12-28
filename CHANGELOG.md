@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Add an example workflow to the README.
+- Use shorter action names in the node panel, for example "Run query".
+
 ## 0.1.1
 
 - When **On Error** is set to continue, add the details of the error to the output in `message`. The `error` field does not change.

@@ -2,6 +2,7 @@
  * Runs inside a container on an isolated Docker network. It is the mock Convex
  * server and the test client for a real n8n instance. See run.mjs.
  */
+import { readFileSync } from 'node:fs';
 import http from 'node:http';
 
 const N8N = 'http://n8n:5678';
@@ -80,6 +81,10 @@ function respond(req, res, body) {
 	switch (name) {
 		case 'echo':
 			return ok(body.args);
+		case 'tasks:add':
+			return ok('task1');
+		case 'tasks:list':
+			return ok([{ _id: 'task1', title: 'Buy milk' }]);
 		case 'list':
 			return ok([{ a: 1 }, { a: 2 }, 3]);
 		case 'page': {
@@ -475,6 +480,32 @@ await test('sends a failed item, with the details, to the error output', async (
 	});
 	const message = 'Path: .n\nValue: "1"\nValidator: v.float64()\nRequest ID: r1';
 	equal((await run()).out, [{ output: 'error', message }]);
+});
+
+await test('the example workflow in the README works', async () => {
+	const [, text] = /```json\n(.+?)\n```/s.exec(readFileSync('/tmp/README.md', 'utf8'));
+	const { nodes, connections } = JSON.parse(text);
+	const [start, ...others] = nodes;
+	// The test starts workflows with a webhook, and a user selects the credential.
+	const run = await activate('readme', {
+		nodes: [
+			{ ...webhook('readme'), name: start.name },
+			...others.map((node) => ({
+				...node,
+				...(node.type.includes('convex') && { credentials: { convexApi: none } }),
+			})),
+		],
+		connections,
+	});
+	const { out, sent } = await run();
+	equal(out, [{ _id: 'task1', title: 'Buy milk' }]);
+	equal(
+		sent.map((r) => [r.url, r.body.path, r.body.args]),
+		[
+			['/api/mutation', 'tasks:add', { title: 'Buy milk' }],
+			['/api/query', 'tasks:list', {}],
+		],
+	);
 });
 
 await test('continues after a failed item', async () => {
